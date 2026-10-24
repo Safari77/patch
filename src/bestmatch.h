@@ -19,10 +19,10 @@
 
 /* Before including this file, you need to define:
      EQUAL_IDX(x, y)         A two-argument macro that tests elements
-			     at index x and y for equality.
-     OFFSET		     A signed integer type sufficient to hold the
-			     difference between two indices. Usually
-			     something like ssize_t.  */
+                             at index x and y for equality.
+     OFFSET                  A signed integer type sufficient to hold the
+                             difference between two indices. Usually
+                             something like ssize_t.  */
 
 /*
  * Shortest Edit Sequence
@@ -53,15 +53,15 @@
 
 static OFFSET
 bestmatch(OFFSET xoff, OFFSET xlim, OFFSET yoff, OFFSET ylim,
-	  OFFSET min, OFFSET max, OFFSET *py)
+          OFFSET min, OFFSET max, OFFSET *py)
 {
-    const OFFSET dmin = xoff - ylim;      /* Minimum valid diagonal. */
-    const OFFSET dmax = xlim - yoff;      /* Maximum valid diagonal. */
-    const OFFSET fmid = xoff - yoff;      /* Center diagonal. */
+    const OFFSET dmin = xoff - ylim;     /* Minimum valid diagonal. */
+    const OFFSET dmax = xlim - yoff;     /* Maximum valid diagonal. */
+    const OFFSET fmid = xoff - yoff;     /* Center diagonal. */
     OFFSET fmin = fmid;
     OFFSET fmax = fmid;
     OFFSET *V, *fd;
-    OFFSET fmid_plus_2_min, ymax = -1;
+    OFFSET xyoff_plus_2_min, ymax = -1;
     OFFSET c;
 
     V = xmalloc ((2 * max + 3) * sizeof (OFFSET));
@@ -69,88 +69,89 @@ bestmatch(OFFSET xoff, OFFSET xlim, OFFSET yoff, OFFSET ylim,
 
     /*
        The number of elements that were matched in x and in y can be
-       computed as either (x - x_skipped) or (y - y_skipped), with:
+       computed as either (x - xoff - x_skipped) or (y - yoff - y_skipped),
+       with:
 
-	 delta = (x - xoff) - (y - yoff)
-	 x_skipped = (c + delta) / 2
-	 y_skipped = (c - delta) / 2
+         delta = (x - xoff) - (y - yoff)
+         x_skipped = (c + delta) / 2
+         y_skipped = (c - delta) / 2
 
        For searching for a minimum number of matching elements, we end up
        with this check:
 
-         (x - x_skipped) >= min
-	  ...
-	 x + y - c >= (xoff - yoff) + 2 * min
-	 x + y - c >= fmid + 2 * min
+         (x - xoff - x_skipped) >= min
+         ...
+         x + y - c >= (xoff + yoff) + 2 * min
     */
 
     if (min)
       {
-	fmid_plus_2_min = fmid + 2 * min;
-	min += yoff;
-	if (min > ylim)
-	  {
-	    c = max + 1;
-	    goto free_and_return;
-	  }
+        xyoff_plus_2_min = (xoff + yoff) + 2 * min;
+        min += yoff;
+        if (min > ylim)
+          {
+            c = max + 1;
+            goto free_and_return;
+          }
       }
     else
-      fmid_plus_2_min = 0;  /* disable this check */
+      xyoff_plus_2_min = 0;  /* disable this check */
     if (!py)
       min = ylim;
 
     /* Handle the exact-match case. */
     while (xoff < xlim && yoff < ylim && EQUAL_IDX (xoff, yoff))
       {
-	xoff++;
-	yoff++;
+        xoff++;
+        yoff++;
       }
     if (xoff == xlim && yoff >= min
-	&& xoff + yoff >= fmid_plus_2_min)
+        && xoff + yoff >= xyoff_plus_2_min)
       {
-	ymax = yoff;
+        ymax = yoff;
         c = 0;
       }
     else
       {
-	fd[fmid] = xoff;
-	for (c = 1; c <= max; c++)
-	  {
-	    OFFSET d;
+        fd[fmid] = xoff;
+        for (c = 1; c <= max; c++)
+          {
+            OFFSET d;
 
-	    if (fmin > dmin)
-	      fd[--fmin - 1] = -1;
-	    else
-	      ++fmin;
-	    if (fmax < dmax)
-	      fd[++fmax + 1] = -1;
-	    else
-	      --fmax;
-	    for (d = fmax; d >= fmin; d -= 2)
-	      {
-		OFFSET x, y;
+            if (fmin > dmin)
+              fd[--fmin - 1] = -1;
+            else
+              ++fmin;
+            if (fmax < dmax)
+              fd[++fmax + 1] = -1;
+            else
+              --fmax;
+            for (d = fmax; d >= fmin; d -= 2)
+              {
+                OFFSET x, y;
 
-		if (fd[d - 1] < fd[d + 1])
-		  x = fd[d + 1];
-		else
-		  x = fd[d - 1] + 1;
-		for (y = x - d;
-		     x < xlim && y < ylim && EQUAL_IDX (x, y);
-		     x++, y++)
-		  /* do nothing */ ;
-		fd[d] = x;
-		if (x == xlim && y >= min
-		    && x + y - c >= fmid_plus_2_min)
-		  {
-		    if (ymax < y)
-		      ymax = y;
-		    if (y == ylim)
-		      goto done;
-		  }
-	      }
-	    if (ymax != -1)
-	      goto done;
-	  }
+                if (fd[d - 1] < fd[d + 1])
+                  x = fd[d + 1];
+                else
+                  x = fd[d - 1] + 1;
+                for (y = x - d;
+                     x < xlim && y < ylim && EQUAL_IDX (x, y);
+                     x++, y++)
+                  /* do nothing */ ;
+                fd[d] = x;
+                if (x == xlim && y >= min
+                    && x + y - c >= xyoff_plus_2_min)
+                  {
+                    if (ymax < y)
+                      ymax = y;
+                    if (y == ylim)
+                      goto done;
+                  }
+              }
+            if (ymax != -1)
+              goto done;
+          }
+        goto free_and_return;
       }
 
   done:
