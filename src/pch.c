@@ -478,7 +478,7 @@ is_normal_command (char const *s)
     case 'a': /* pair only allowed in the back */
       if (pair)
 	return false;
-      /* fall through */
+      FALLTHROUGH;
     case 'c':  /* pair allowed in the front and back */
       if (! (t = skip_number (t + 1)))
 	return false;
