@@ -553,7 +553,7 @@ safe_xstat (char *pathname, struct stat *buf, int flags)
     return -1;
   if (! strcmp (pathname, ""))
     {
-      errno = EINVAL;
+      errno = ENOENT;
       return -1;
     }
   return fstatat (dirfd, pathname, buf, flags);
